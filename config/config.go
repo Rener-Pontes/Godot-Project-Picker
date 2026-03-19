@@ -2,8 +2,11 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/BurntSushi/toml"
 )
 
 type (
@@ -32,7 +35,7 @@ var userConfigDir func() (string, error) = os.UserConfigDir
 func ConfigFile() (string, error) {
 	configDir, err := userConfigDir()
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("couldn't find user's config directory: %w", err)
 	}
 
 	configFile := addFilePath(configDir)
@@ -41,4 +44,24 @@ func ConfigFile() (string, error) {
 
 func addFilePath(configDir string) string {
 	return filepath.Join(configDir, "godot-project-picker", "config.toml")
+}
+
+func Save(cfg Config) error {
+	cfgPath, err := ConfigFile()
+	if err != nil {
+		return err
+	}
+	// for some reason, I can't use the value returned by
+	// userConfigDir here.
+	cfgDir := filepath.Dir(cfgPath)
+	if _, err = os.ReadDir(cfgDir); os.IsNotExist(err) {
+		os.MkdirAll(cfgDir, 0755)
+	}
+
+	data, err := toml.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(cfgPath, data, 0644)
 }
