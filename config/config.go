@@ -65,3 +65,25 @@ func Save(cfg Config) error {
 
 	return os.WriteFile(cfgPath, data, 0644)
 }
+
+func Load() (cfg Config, firstTime bool, err error) {
+	cfgPath, err := ConfigFile()
+	if err != nil {
+		return cfg, false, err
+	}
+
+	data, err := os.ReadFile(cfgPath)
+	if os.IsNotExist(err) {
+	// If config doesn't exist most likely is beacause wasn't generated
+		return cfg, true, nil
+	}
+	if err != nil {
+		return cfg, false, err
+	}
+
+	if err = toml.Unmarshal(data, &cfg); err != nil {
+		return cfg, false, err
+	}
+
+	return cfg, false, err
+}

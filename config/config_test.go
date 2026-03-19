@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/BurntSushi/toml"
 )
 
 func TestConfigFile(t *testing.T) {
@@ -68,9 +70,6 @@ func TestConfigFile(t *testing.T) {
 }
 
 func TestSave(t *testing.T) {
-	originalUserConfigDir := userConfigDir
-	defer func() { userConfigDir = originalUserConfigDir }()
-
 	tests := []struct {
 		name      string
 		cfg       Config
@@ -109,7 +108,7 @@ func TestSave(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.name == "userConfigDir returns error" {
 				userConfigDir = func() (string, error) {
-					return "", errors.New("fail")
+					return "", errors.New("Proposital error")
 				}
 			} else {
 				userConfigDir = func() (string, error) {
@@ -144,6 +143,142 @@ func TestSave(t *testing.T) {
 			// Verify content is not empty
 			if len(data) == 0 {
 				t.Errorf("expected file to contain data, got empty file")
+			}
+		})
+	}
+}
+
+func TestLoad(t *testing.T) {
+	tests := []struct {
+		name        string
+		setup       func(t *testing.T) (configDir string)
+		wantCfg     Config
+		wantFirst   bool
+		wantErr     bool
+		expectFile  bool
+		invalidTOML bool
+	}{
+		{
+			name: "first time (file does not exist)",
+			setup: func(t *testing.T) string {
+				return t.TempDir()
+			},
+			wantCfg:   Config{},
+			wantFirst: true,
+			wantErr:   false,
+		},
+		{
+			name: "valid config file",
+			setup: func(t *testing.T) string {
+				dir := t.TempDir()
+
+				userConfigDir = func() (string, error) {
+					return dir, nil
+				}
+
+				cfgPath, err := ConfigFile()
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				cfg := Config{
+					Setting: Setting{
+						GodotExecutableDir: "/usr/bin/godot",
+						DefaultProjectDir:  "/projects",
+					},
+				}
+
+				data, _ := toml.Marshal(cfg)
+				if err := os.MkdirAll(filepath.Dir(cfgPath), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(cfgPath, data, 0644); err != nil {
+					t.Fatal(err)
+				}
+
+				return dir
+			},
+			wantCfg: Config{
+				Setting: Setting{
+					GodotExecutableDir: "/usr/bin/godot",
+					DefaultProjectDir:  "/projects",
+				},
+			},
+			wantFirst: false,
+			wantErr:   false,
+		},
+		{
+			name: "invalid TOML",
+			setup: func(t *testing.T) string {
+				dir := t.TempDir()
+
+				userConfigDir = func() (string, error) {
+					return dir, nil
+				}
+
+				cfgPath, err := ConfigFile()
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				if err := os.MkdirAll(filepath.Dir(cfgPath), 0755); err != nil {
+					t.Fatal(err)
+				}
+
+				// Write invalid TOML
+				if err := os.WriteFile(cfgPath, []byte("invalid = ["), 0644); err != nil {
+					t.Fatal(err)
+				}
+
+				return dir
+			},
+			wantFirst: false,
+			wantErr:   true,
+		},
+		{
+			name: "ConfigFile fails",
+			setup: func(t *testing.T) string {
+				userConfigDir = func() (string, error) {
+					return "", errors.New("Proposital error")
+				}
+				return ""
+			},
+			wantFirst: false,
+			wantErr:   true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := tt.setup(t)
+
+			// Only override if not already overridden inside setup
+			if tt.name != "ConfigFile fails" {
+				userConfigDir = func() (string, error) {
+					return dir, nil
+				}
+			}
+
+			gotCfg, gotFirst, err := Load()
+
+			if err != nil {
+				if !tt.wantErr {
+					t.Fatalf("Load() unexpected error: %v", err)
+				}
+				return
+			}
+
+			if tt.wantErr {
+				t.Fatalf("Load() expected error but got none")
+			}
+
+			if gotFirst != tt.wantFirst {
+				t.Errorf("Load() firstTime = %v, want %v", gotFirst, tt.wantFirst)
+			}
+
+			// Compare configs (basic comparison)
+			if !tt.wantFirst && gotCfg.Setting != tt.wantCfg.Setting {
+				t.Errorf("Load() cfg = %+v, want %+v", gotCfg, tt.wantCfg)
 			}
 		})
 	}
