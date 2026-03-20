@@ -68,3 +68,13 @@ func parseExecutable(filename string) (Executable, bool) {
 
 	return Executable{Filename: filename, Version: version}, true
 }
+
+func FindByVersion(execs []Executable, version string) (Executable, bool) {
+	for _, exec := range execs {
+		if exec.Version == version {
+			return exec, true
+		}
+	}
+
+	return Executable{}, false
+}
