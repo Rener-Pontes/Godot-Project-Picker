@@ -5,11 +5,10 @@ import (
 	"os"
 	"path/filepath"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/Rener-Pontes/Godot-Project-Picker/config"
 	"github.com/Rener-Pontes/Godot-Project-Picker/godot"
 	"github.com/Rener-Pontes/Godot-Project-Picker/tui"
-
-	tea "github.com/charmbracelet/bubbletea"
 )
 
 func main() {
