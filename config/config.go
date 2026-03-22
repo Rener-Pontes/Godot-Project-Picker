@@ -17,7 +17,7 @@ type (
 
 	Setting struct {
 		GodotExecutableDir string `toml:"godot_executable_dir"`
-		DefaultProjectDir  string `toml:"default_project_dir"`
+		DefaultProjectDir  string `toml:"default_project_dir,omitempty"`
 	}
 
 	Project struct {
