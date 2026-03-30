@@ -11,6 +11,16 @@ import (
 	"github.com/Rener-Pontes/Godot-Project-Picker/godot"
 )
 
+type KeyMap struct {
+	Up    key.Binding
+	Down  key.Binding
+
+	Accept key.Binding
+	Quit   key.Binding
+
+	Toggle key.Binding
+}
+
 type TuiModel struct {
 	Config config.Config
 	Execs  []godot.Executable
@@ -28,6 +38,29 @@ const (
 	// of how many exists
 	screenCount
 )
+
+var Keys = KeyMap{
+	Up: key.NewBinding(
+		key.WithKeys("k", "up"),
+		key.WithHelp("↑/k", "move up"),
+	),
+	Down: key.NewBinding(
+		key.WithKeys("j", "down"),
+		key.WithHelp("↓/j", "move down"),
+	),
+	Accept: key.NewBinding(
+		key.WithKeys("enter"),
+		key.WithHelp("enter", "accept"),
+	),
+	Quit: key.NewBinding(
+		key.WithKeys("q", "ctrl+c"),
+		key.WithHelp("q", "quit"),
+	),
+	Toggle: key.NewBinding(
+		key.WithKeys("?"),
+		key.WithHelp("?", "Toggle help"),
+	),
+}
 
 func NewTuiModel(cfg config.Config, execs []godot.Executable) TuiModel {
 	return TuiModel{
