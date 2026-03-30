@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"strings"
 
+	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"github.com/Rener-Pontes/Godot-Project-Picker/config"
 	"github.com/Rener-Pontes/Godot-Project-Picker/godot"
 )
 
-type Model struct {
+type TuiModel struct {
 	Config config.Config
 	Execs  []godot.Executable
 
@@ -28,8 +29,8 @@ const (
 	screenCount
 )
 
-func NewModel(cfg config.Config, execs []godot.Executable) Model {
-	return Model{
+func NewTuiModel(cfg config.Config, execs []godot.Executable) TuiModel {
+	return TuiModel{
 		Config: cfg,
 		Execs:  execs,
 
@@ -38,28 +39,27 @@ func NewModel(cfg config.Config, execs []godot.Executable) Model {
 	}
 }
 
-func (m Model) Init() tea.Cmd {
+func (m TuiModel) Init() tea.Cmd {
 	return nil
 }
 
-func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m TuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.KeyMsg:
-		switch msg.String() {
-		case "q", "ctrl+c":
+		switch {
+		case key.Matches(msg, Keys.Quit):
 			tea.Println("Exiting...")
 			return m, tea.Quit
-
-		case "j", "down":
+		case key.Matches(msg, Keys.Down):
 			m.CursorPos = min(m.CursorPos+1, len(m.Config.Projects)-1)
-		case "k", "up":
+		case key.Matches(msg, Keys.Up):
 			m.CursorPos = max(m.CursorPos-1, 0)
 		}
 	}
 	return m, nil
 }
 
-func (m Model) View() tea.View {
+func (m TuiModel) View() tea.View {
 	var content strings.Builder
 
 	for i, proj := range m.Config.Projects {
