@@ -40,7 +40,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	model := tui.NewModel(cfg, execs)
+	model := tui.NewTuiModel(cfg, execs)
 	program := tea.NewProgram(model)
 	if _, err := program.Run(); err != nil {
 		log.Fatal(err)

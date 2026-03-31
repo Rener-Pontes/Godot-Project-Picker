@@ -13,13 +13,16 @@ import (
 )
 
 type KeyMap struct {
-	Up    key.Binding
-	Down  key.Binding
+	Up   key.Binding
+	Down key.Binding
 
 	Accept key.Binding
 	Quit   key.Binding
 
 	Toggle key.Binding
+
+	New key.Binding
+	Add key.Binding
 }
 
 type TuiModel struct {
@@ -29,12 +32,15 @@ type TuiModel struct {
 
 	CurrentScreen screen
 	CursorPos     int
+
+	NewScreen NewProjectModel
 }
 
 type screen int
 
 const (
 	screenList screen = iota
+	screenNew
 
 	// Not an actual screen, but more like a "counter"
 	// of how many screens exists
@@ -51,7 +57,7 @@ var Keys = KeyMap{
 		key.WithHelp("↓/j", "move down"),
 	),
 	Accept: key.NewBinding(
-		key.WithKeys("enter"),
+		key.WithKeys("enter", "space"),
 		key.WithHelp("enter", "accept"),
 	),
 	Quit: key.NewBinding(
@@ -62,7 +68,14 @@ var Keys = KeyMap{
 		key.WithKeys("?"),
 		key.WithHelp("?", "Toggle help"),
 	),
+	New: key.NewBinding(
+		key.WithKeys("n"),
+		key.WithHelp("N", "Create a new project"),
+	),
 }
+
+var tableStyle = lipgloss.NewStyle().
+	BorderStyle(lipgloss.RoundedBorder())
 
 func NewTuiModel(cfg config.Config, execs []godot.Executable) TuiModel {
 	columns := []table.Column{
@@ -108,20 +121,39 @@ func (m TuiModel) Init() tea.Cmd {
 
 func (m TuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case screen:
+		m.CurrentScreen = msg
+		return m, nil
 	case tea.KeyMsg:
 		switch {
 		case key.Matches(msg, Keys.Quit):
-			tea.Println("Exiting...")
-			return m, tea.Quit
+			if m.CurrentScreen == screenList || msg.String() == "ctrl+c" {
+				tea.Println("Exiting...")
+				return m, tea.Quit
+			}
+		case key.Matches(msg, Keys.New):
+			if m.CurrentScreen == screenList {
+				m.CurrentScreen = screenNew
+				m.NewScreen = NewNewProjectModel(m.Execs)
+				return m, nil
+			}
 		}
 	}
 
 	var cmd tea.Cmd
+	if m.CurrentScreen == screenNew {
+		m.NewScreen, cmd = m.NewScreen.Update(msg)
+		return m, cmd
+	}
+
 	m.Table, cmd = m.Table.Update(msg)
 	return m, cmd
 }
 
 func (m TuiModel) View() tea.View {
+	if m.CurrentScreen == screenNew {
+		return m.NewScreen.View()
+	}
 	view := tea.NewView(tableStyle.Render(
 		m.Table.View(),
 	))
